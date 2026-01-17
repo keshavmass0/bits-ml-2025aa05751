@@ -13,6 +13,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
+
 from sklearn.metrics import (
     accuracy_score, roc_auc_score, precision_score, 
     recall_score, f1_score, matthews_corrcoef,
@@ -55,12 +56,13 @@ numerical_cols = ['Age', 'Height (cm)', 'Weight (kg)', 'Steps_Taken',
                   'Active_Minutes', 'Heart_Rate (bpm)', 'Stress_Level (1-10)']
 for col in numerical_cols:
     X[col] = pd.to_numeric(X[col], errors='coerce')
-    X[col].fillna(X[col].median(), inplace=True)
+    X[col] = X[col].fillna(X[col].median())
 
 # Fill categorical columns with mode
 categorical_cols = ['Gender']
 for col in categorical_cols:
-    X[col].fillna(X[col].mode()[0] if not X[col].mode().empty else 'Unknown', inplace=True)
+    mode_value = X[col].mode()[0] if not X[col].mode().empty else 'Unknown'
+    X[col] = X[col].fillna(mode_value)
 
 # Encode categorical variables
 print("Encoding categorical variables...")
@@ -133,7 +135,7 @@ def calculate_metrics(y_true, y_pred, y_pred_proba=None):
 print("\n" + "="*60)
 print("1. Training Logistic Regression...")
 print("="*60)
-lr_model = LogisticRegression(random_state=42, max_iter=1000, multi_class='ovr')
+lr_model = LogisticRegression(random_state=42, max_iter=1000)
 lr_model.fit(X_train_scaled, y_train)
 y_pred_lr = lr_model.predict(X_test_scaled)
 y_pred_proba_lr = lr_model.predict_proba(X_test_scaled)

@@ -1,5 +1,13 @@
 # Machine Learning Classification Assignment
 
+## 🌍 Cross-Platform Compatible
+
+✅ **Works on Intel, AMD, and ARM processors**  
+✅ **Works on macOS, Linux, and Windows**  
+✅ **Automatic architecture detection and package installation**
+
+See [PLATFORM_COMPATIBILITY.md](PLATFORM_COMPATIBILITY.md) for detailed information.
+
 ## Project Overview
 
 This project implements 6 different machine learning classification models on a Fitness Health Tracking Dataset to predict mood based on various health and fitness metrics.
@@ -69,16 +77,66 @@ project-folder/
     └── evaluation_results.csv    # Evaluation metrics summary
 ```
 
+## Quick Start (After Cloning from Git)
+
+**Option 1: Using setup script (Recommended)**
+```bash
+chmod +x setup.sh
+./setup.sh
+source venv/bin/activate
+streamlit run streamlit_app.py
+```
+
+**Option 2: Manual setup**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+**Note:** If models are already included in the repository, you can run the Streamlit app directly. Otherwise, run `python train_models.py` first.
+
 ## Installation
 
-1. **Clone or download the project**
+### For First-Time Setup (After Cloning from Git)
 
-2. **Install dependencies:**
+1. **Clone the repository:**
    ```bash
+   git clone <repository-url>
+   cd bits-ml-2025aa05751
+   ```
+
+2. **Create and activate virtual environment:**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate  # On macOS/Linux
+   # or
+   venv\Scripts\activate  # On Windows
+   ```
+
+3. **Install dependencies:**
+   ```bash
+   pip install --upgrade pip
    pip install -r requirements.txt
    ```
 
+4. **Train the models (if models are not already included):**
+   ```bash
+   python train_models.py
+   ```
+   
+   **Note:** If the `model/` directory already contains `.pkl` files, you can skip this step and go directly to running the Streamlit app.
+
+**Note:** A virtual environment is recommended to ensure all dependencies (especially XGBoost) work correctly with the correct Python architecture.
+
 ## Usage
+
+**Important:** Always activate the virtual environment before running scripts:
+```bash
+source venv/bin/activate  # On macOS/Linux
+```
 
 ### Step 1: Train the Models
 
@@ -99,16 +157,25 @@ This will:
 
 ### Step 2: Run the Streamlit App
 
-Launch the interactive Streamlit application:
+**Important:** Make sure you've activated the virtual environment first:
+```bash
+source venv/bin/activate  # On macOS/Linux
+```
+
+Then launch the interactive Streamlit application:
 
 ```bash
 streamlit run streamlit_app.py
 ```
 
+The app will automatically open in your browser at `http://localhost:8501`
+
 The app provides:
 - **Model Evaluation:** View all evaluation metrics in tables and visualizations
 - **Compare Models:** Overview of all trained models
 - **Make Prediction:** Interactive interface to make predictions on new data
+
+**Note:** If you cloned this repository and the models are already included, you can run the Streamlit app directly without retraining. If models are missing, run `train_models.py` first.
 
 ## Data Preprocessing
 
@@ -170,8 +237,70 @@ After training, evaluation results are saved in `model/evaluation_results.csv` w
 
 ## Requirements
 
-- Python 3.8 or higher
-- All dependencies listed in `requirements.txt`
+- **Python 3.8 or higher**
+- **All dependencies listed in `requirements.txt`**
+- **Cross-platform compatible:** Works on Intel (x86_64), ARM (ARM64), and AMD processors
+  - macOS (Intel and Apple Silicon)
+  - Linux (Intel/AMD and ARM)
+  - Windows (Intel/AMD)
+
+**Note:** Dependencies (especially XGBoost) will be automatically installed for your processor architecture. pip will download the correct pre-built wheels for your platform.
+
+## Platform Compatibility
+
+### ✅ Supported Processors
+
+This project works on **all major processor architectures**:
+
+- **Intel (x86_64)**: All Intel-based systems
+- **AMD (x86_64)**: All AMD-based systems  
+- **ARM (ARM64)**: Apple Silicon (M1/M2/M3), ARM-based Linux servers
+
+### How It Works
+
+1. **Python code is platform-agnostic**: All Python scripts work on any architecture
+2. **Automatic dependency installation**: When you run `pip install -r requirements.txt`, pip automatically:
+   - Detects your processor architecture
+   - Downloads the correct pre-built wheels for your platform
+   - Installs the appropriate version of each package
+
+3. **Virtual environment**: Uses whatever Python is available on your system, ensuring compatibility
+
+### Example
+
+- **On Intel Mac**: pip installs x86_64 versions
+- **On Apple Silicon**: pip installs ARM64 versions
+- **On Linux AMD**: pip installs x86_64 versions
+- **On Linux ARM**: pip installs ARM64 versions
+
+**You don't need to do anything special** - just follow the installation steps and it will work!
+
+## Troubleshooting
+
+### XGBoost Library Issue
+
+If you encounter an error when importing XGBoost (common on macOS), follow these steps:
+
+**Error message:**
+```
+XGBoost Library (libxgboost.dylib) could not be loaded.
+```
+
+**Solution:**
+
+1. **Use the virtual environment** (recommended):
+   - The virtual environment ensures Python and XGBoost use matching architectures
+   - Always activate the venv before running scripts: `source venv/bin/activate`
+
+2. **Install OpenMP runtime (macOS):**
+   ```bash
+   brew install libomp
+   ```
+
+3. **If issues persist:**
+   - Ensure you're using the virtual environment
+   - Reinstall XGBoost in the venv: `pip uninstall xgboost && pip install xgboost`
+   - Make sure Python architecture matches (ARM64 Python with ARM64 XGBoost, or x86_64 with x86_64)
 
 ## Author
 
