@@ -31,13 +31,26 @@ pip install --upgrade pip --quiet
 
 # Install dependencies
 echo "📚 Installing dependencies..."
-pip install -r requirements.txt --quiet
+echo "⚠️  Missing dependencies are the #1 cause of deployment failure!"
+pip install -r requirements.txt
 
+# Verify installation
 echo ""
-echo "✅ Setup complete!"
-echo ""
-echo "Next steps:"
-echo "1. Activate the virtual environment: source venv/bin/activate"
-echo "2. Train models (if needed): python train_models.py"
-echo "3. Run Streamlit app: streamlit run streamlit_app.py"
-echo ""
+echo "🔍 Verifying dependencies..."
+python verify_dependencies.py
+
+if [ $? -eq 0 ]; then
+    echo ""
+    echo "✅ Setup complete! All dependencies installed successfully."
+    echo ""
+    echo "Next steps:"
+    echo "1. Activate the virtual environment: source venv/bin/activate"
+    echo "2. Train models (if needed): python train_models.py"
+    echo "3. Run Streamlit app: streamlit run streamlit_app.py"
+    echo ""
+else
+    echo ""
+    echo "❌ Some dependencies failed to install. Please check the errors above."
+    echo "Try running: pip install -r requirements.txt"
+    exit 1
+fi

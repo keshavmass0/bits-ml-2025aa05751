@@ -1,5 +1,10 @@
 """
 Streamlit App for ML Classification Models Evaluation
+Includes all required features:
+a. Dataset upload option (CSV) - for test data
+b. Model selection dropdown
+c. Display of evaluation metrics
+d. Confusion matrix and classification report
 """
 
 import streamlit as st
@@ -65,24 +70,27 @@ def load_models():
     
     return models
 
-# Load data
+# Load default data
 @st.cache_data
-def load_data():
-    """Load and preprocess dataset"""
-    df = pd.read_csv('Fitness_Health_Tracking_Dataset_with_Missing_Values.csv')
-    df.columns = df.columns.str.replace('\ufeff', '')
-    return df
+def load_default_data():
+    """Load default dataset"""
+    try:
+        df = pd.read_csv('Fitness_Health_Tracking_Dataset_with_Missing_Values.csv')
+        df.columns = df.columns.str.replace('\ufeff', '')
+        return df
+    except:
+        return None
 
 # Load components
 scaler, le_gender, le_target = load_preprocessors()
 models = load_models()
-df = load_data()
+default_df = load_default_data()
 
 # Sidebar
 st.sidebar.header("📊 Navigation")
 page = st.sidebar.selectbox(
     "Choose a page",
-    ["Model Evaluation", "Compare Models", "Make Prediction"]
+    ["Model Evaluation", "Upload Test Data & Evaluate"]
 )
 
 # Feature columns
@@ -94,172 +102,296 @@ feature_columns = ['Age', 'Gender', 'Height (cm)', 'Weight (kg)',
 if page == "Model Evaluation":
     st.header("📈 Model Evaluation Metrics")
     
+    # Feature b: Model selection dropdown
+    st.subheader("Select Model")
+    selected_model = st.selectbox(
+        "Choose a model to evaluate:",
+        list(models.keys()) + ["All Models"],
+        key="model_selector"
+    )
+    
     # Load evaluation results if available
     if os.path.exists('model/evaluation_results.csv'):
         results_df = pd.read_csv('model/evaluation_results.csv', index_col=0)
         
-        # Display metrics table
-        st.subheader("Evaluation Metrics Summary")
-        st.dataframe(results_df, use_container_width=True)
+        # Feature c: Display of evaluation metrics
+        st.subheader("📊 Evaluation Metrics")
         
-        # Visualization
-        st.subheader("Metrics Visualization")
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            metric_choice = st.selectbox(
-                "Select metric to visualize",
-                ['Accuracy', 'AUC Score', 'Precision', 'Recall', 'F1 Score', 'MCC Score']
-            )
-        
-        with col2:
-            chart_type = st.selectbox("Chart type", ["Bar Chart", "Horizontal Bar"])
-        
-        fig, ax = plt.subplots(figsize=(10, 6))
-        if chart_type == "Bar Chart":
-            results_df[metric_choice].plot(kind='bar', ax=ax, color='steelblue')
-            ax.set_ylabel(metric_choice)
-            ax.set_xlabel('Model')
-            ax.set_title(f'{metric_choice} Comparison Across Models')
-            plt.xticks(rotation=45, ha='right')
-        else:
-            results_df[metric_choice].plot(kind='barh', ax=ax, color='steelblue')
-            ax.set_xlabel(metric_choice)
-            ax.set_ylabel('Model')
-            ax.set_title(f'{metric_choice} Comparison Across Models')
-        
-        plt.tight_layout()
-        st.pyplot(fig)
-        
-        # Heatmap of all metrics
-        st.subheader("Metrics Heatmap")
-        fig2, ax2 = plt.subplots(figsize=(10, 6))
-        sns.heatmap(results_df.T, annot=True, fmt='.4f', cmap='YlOrRd', ax=ax2)
-        ax2.set_title('All Metrics Heatmap')
-        plt.tight_layout()
-        st.pyplot(fig2)
-    else:
-        st.warning("Evaluation results not found. Please run `train_models.py` first.")
-
-elif page == "Compare Models":
-    st.header("🔍 Compare All Models")
-    
-    if len(models) == 0:
-        st.error("No models found. Please train models first.")
-    else:
-        # Create comparison dataframe
-        comparison_data = []
-        
-        for model_name in models.keys():
-            comparison_data.append({
-                'Model': model_name,
-                'Status': '✓ Trained'
-            })
-        
-        comparison_df = pd.DataFrame(comparison_data)
-        st.dataframe(comparison_df, use_container_width=True)
-        
-        st.info(f"📦 Total models loaded: {len(models)}")
-        st.info("💡 All models are ready for evaluation and prediction!")
-
-elif page == "Make Prediction":
-    st.header("🔮 Make Predictions")
-    
-    if len(models) == 0:
-        st.error("No models found. Please train models first.")
-    else:
-        st.subheader("Enter Feature Values")
-        
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            age = st.number_input("Age", min_value=1, max_value=120, value=25)
-            gender = st.selectbox("Gender", ['Male', 'Female'])
-            height = st.number_input("Height (cm)", min_value=50.0, max_value=250.0, value=170.0)
-            weight = st.number_input("Weight (kg)", min_value=20.0, max_value=200.0, value=70.0)
-        
-        with col2:
-            steps = st.number_input("Steps Taken", min_value=0, max_value=50000, value=10000)
-            calories = st.number_input("Calories Burned", min_value=0, max_value=10000, value=2000)
-            hours_slept = st.number_input("Hours Slept", min_value=0.0, max_value=24.0, value=7.0)
-            water_intake = st.number_input("Water Intake (Liters)", min_value=0.0, max_value=10.0, value=2.0)
-        
-        with col3:
-            active_minutes = st.number_input("Active Minutes", min_value=0, max_value=500, value=60)
-            heart_rate = st.number_input("Heart Rate (bpm)", min_value=40, max_value=200, value=75)
-            stress_level = st.number_input("Stress Level (1-10)", min_value=1, max_value=10, value=5)
-        
-        # Prepare input data
-        input_data = pd.DataFrame({
-            'Age': [age],
-            'Gender': [gender],
-            'Height (cm)': [height],
-            'Weight (kg)': [weight],
-            'Steps_Taken': [steps],
-            'Calories_Burned': [calories],
-            'Hours_Slept': [hours_slept],
-            'Water_Intake (Liters)': [water_intake],
-            'Active_Minutes': [active_minutes],
-            'Heart_Rate (bpm)': [heart_rate],
-            'Stress_Level (1-10)': [stress_level]
-        })
-        
-        # Encode gender
-        input_data['Gender'] = le_gender.transform(input_data['Gender'])
-        
-        # Make predictions
-        if st.button("🔮 Predict Mood", type="primary"):
-            st.subheader("Prediction Results")
-            
-            predictions = {}
-            probabilities = {}
-            
-            for model_name, model in models.items():
-                try:
-                    # Check if model needs scaled input
-                    if model_name in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
-                        input_scaled = scaler.transform(input_data)
-                        pred = model.predict(input_scaled)[0]
-                        pred_proba = model.predict_proba(input_scaled)[0]
-                    else:
-                        pred = model.predict(input_data)[0]
-                        pred_proba = model.predict_proba(input_data)[0]
-                    
-                    predictions[model_name] = le_target.inverse_transform([pred])[0]
-                    probabilities[model_name] = dict(zip(le_target.classes_, pred_proba))
-                except Exception as e:
-                    st.error(f"Error with {model_name}: {str(e)}")
-            
-            # Display predictions
-            pred_df = pd.DataFrame({
-                'Model': list(predictions.keys()),
-                'Predicted Mood': list(predictions.values())
-            })
-            st.dataframe(pred_df, use_container_width=True)
-            
-            # Display probabilities
-            st.subheader("Prediction Probabilities")
-            prob_df = pd.DataFrame(probabilities).T
-            prob_df.columns = le_target.classes_
-            st.dataframe(prob_df, use_container_width=True)
+        if selected_model == "All Models":
+            # Display all models
+            st.dataframe(results_df, use_container_width=True)
             
             # Visualization
-            fig, axes = plt.subplots(2, 3, figsize=(15, 10))
-            axes = axes.flatten()
+            st.subheader("Metrics Visualization")
             
-            for idx, (model_name, probs) in enumerate(probabilities.items()):
-                ax = axes[idx]
-                classes = list(probs.keys())
-                values = list(probs.values())
-                ax.bar(classes, values, color='steelblue')
-                ax.set_title(f'{model_name}')
-                ax.set_ylabel('Probability')
-                ax.set_ylim([0, 1])
-                plt.setp(ax.xaxis.get_majorticklabels(), rotation=45, ha='right')
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                metric_choice = st.selectbox(
+                    "Select metric to visualize",
+                    ['Accuracy', 'AUC Score', 'Precision', 'Recall', 'F1 Score', 'MCC Score']
+                )
+            
+            with col2:
+                chart_type = st.selectbox("Chart type", ["Bar Chart", "Horizontal Bar"])
+            
+            fig, ax = plt.subplots(figsize=(10, 6))
+            if chart_type == "Bar Chart":
+                results_df[metric_choice].plot(kind='bar', ax=ax, color='steelblue')
+                ax.set_ylabel(metric_choice)
+                ax.set_xlabel('Model')
+                ax.set_title(f'{metric_choice} Comparison Across Models')
+                plt.xticks(rotation=45, ha='right')
+            else:
+                results_df[metric_choice].plot(kind='barh', ax=ax, color='steelblue')
+                ax.set_xlabel(metric_choice)
+                ax.set_ylabel('Model')
+                ax.set_title(f'{metric_choice} Comparison Across Models')
             
             plt.tight_layout()
             st.pyplot(fig)
+            
+            # Heatmap of all metrics
+            st.subheader("Metrics Heatmap")
+            fig2, ax2 = plt.subplots(figsize=(10, 6))
+            sns.heatmap(results_df.T, annot=True, fmt='.4f', cmap='YlOrRd', ax=ax2)
+            ax2.set_title('All Metrics Heatmap')
+            plt.tight_layout()
+            st.pyplot(fig2)
+        else:
+            # Display selected model metrics
+            if selected_model in results_df.index:
+                model_metrics = results_df.loc[selected_model]
+                
+                # Display metrics in columns
+                col1, col2, col3 = st.columns(3)
+                col4, col5, col6 = st.columns(3)
+                
+                with col1:
+                    st.metric("Accuracy", f"{model_metrics['Accuracy']:.4f}")
+                with col2:
+                    st.metric("AUC Score", f"{model_metrics['AUC Score']:.4f}")
+                with col3:
+                    st.metric("Precision", f"{model_metrics['Precision']:.4f}")
+                with col4:
+                    st.metric("Recall", f"{model_metrics['Recall']:.4f}")
+                with col5:
+                    st.metric("F1 Score", f"{model_metrics['F1 Score']:.4f}")
+                with col6:
+                    st.metric("MCC Score", f"{model_metrics['MCC Score']:.4f}")
+                
+                # Feature d: Confusion Matrix and Classification Report
+                st.subheader("📋 Classification Report & Confusion Matrix")
+                
+                # Load test data to generate confusion matrix
+                if default_df is not None:
+                    # Preprocess default data
+                    X_default = default_df[feature_columns].copy()
+                    y_default = default_df['Mood'].copy()
+                    
+                    # Handle missing values
+                    numerical_cols = ['Age', 'Height (cm)', 'Weight (kg)', 'Steps_Taken', 
+                                      'Calories_Burned', 'Hours_Slept', 'Water_Intake (Liters)', 
+                                      'Active_Minutes', 'Heart_Rate (bpm)', 'Stress_Level (1-10)']
+                    for col in numerical_cols:
+                        X_default[col] = pd.to_numeric(X_default[col], errors='coerce')
+                        X_default[col] = X_default[col].fillna(X_default[col].median())
+                    
+                    categorical_cols = ['Gender']
+                    for col in categorical_cols:
+                        mode_value = X_default[col].mode()[0] if not X_default[col].mode().empty else 'Unknown'
+                        X_default[col] = X_default[col].fillna(mode_value)
+                    
+                    # Encode
+                    X_default['Gender'] = le_gender.transform(X_default['Gender'])
+                    y_default_encoded = le_target.transform(y_default)
+                    
+                    # Get predictions
+                    model = models[selected_model]
+                    if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
+                        X_default_scaled = scaler.transform(X_default)
+                        y_pred = model.predict(X_default_scaled)
+                    else:
+                        y_pred = model.predict(X_default)
+                    
+                    # Confusion Matrix
+                    st.subheader("Confusion Matrix")
+                    cm = confusion_matrix(y_default_encoded, y_pred)
+                    
+                    fig_cm, ax_cm = plt.subplots(figsize=(8, 6))
+                    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=ax_cm,
+                               xticklabels=le_target.classes_,
+                               yticklabels=le_target.classes_)
+                    ax_cm.set_xlabel('Predicted')
+                    ax_cm.set_ylabel('Actual')
+                    ax_cm.set_title(f'Confusion Matrix - {selected_model}')
+                    plt.tight_layout()
+                    st.pyplot(fig_cm)
+                    
+                    # Classification Report
+                    st.subheader("Classification Report")
+                    report = classification_report(
+                        y_default_encoded, y_pred,
+                        target_names=le_target.classes_,
+                        output_dict=True,
+                        zero_division=0
+                    )
+                    
+                    # Convert to DataFrame for better display
+                    report_df = pd.DataFrame(report).transpose()
+                    st.dataframe(report_df, use_container_width=True)
+                    
+                    # Also show as text
+                    st.text(classification_report(
+                        y_default_encoded, y_pred,
+                        target_names=le_target.classes_,
+                        zero_division=0
+                    ))
+    else:
+        st.warning("Evaluation results not found. Please run `train_models.py` first.")
+
+elif page == "Upload Test Data & Evaluate":
+    st.header("📤 Upload Test Data & Evaluate Models")
+    
+    # Feature a: Dataset upload option (CSV) - for test data only
+    st.subheader("Upload Test Dataset (CSV)")
+    st.info("💡 Upload a CSV file with test data. The file should contain the same features as the training dataset.")
+    
+    uploaded_file = st.file_uploader(
+        "Choose a CSV file",
+        type=['csv'],
+        help="Upload test data CSV file. Should contain features: Age, Gender, Height (cm), Weight (kg), Steps_Taken, Calories_Burned, Hours_Slept, Water_Intake (Liters), Active_Minutes, Heart_Rate (bpm), Stress_Level (1-10), and Mood (target variable)"
+    )
+    
+    if uploaded_file is not None:
+        try:
+            # Read uploaded file
+            test_df = pd.read_csv(uploaded_file)
+            test_df.columns = test_df.columns.str.replace('\ufeff', '')
+            
+            st.success(f"✅ File uploaded successfully! Shape: {test_df.shape}")
+            
+            # Display first few rows
+            st.subheader("Preview of Uploaded Data")
+            st.dataframe(test_df.head(), use_container_width=True)
+            
+            # Check if required columns exist
+            required_cols = feature_columns + ['Mood']
+            missing_cols = [col for col in required_cols if col not in test_df.columns]
+            
+            if missing_cols:
+                st.error(f"❌ Missing required columns: {', '.join(missing_cols)}")
+            else:
+                st.success("✅ All required columns are present!")
+                
+                # Feature b: Model selection dropdown
+                st.subheader("Select Model for Evaluation")
+                selected_model = st.selectbox(
+                    "Choose a model to evaluate on test data:",
+                    list(models.keys()),
+                    key="test_model_selector"
+                )
+                
+                if st.button("🔍 Evaluate Model on Test Data", type="primary"):
+                    # Preprocess test data
+                    X_test = test_df[feature_columns].copy()
+                    y_test = test_df['Mood'].copy()
+                    
+                    # Handle missing values
+                    numerical_cols = ['Age', 'Height (cm)', 'Weight (kg)', 'Steps_Taken', 
+                                      'Calories_Burned', 'Hours_Slept', 'Water_Intake (Liters)', 
+                                      'Active_Minutes', 'Heart_Rate (bpm)', 'Stress_Level (1-10)']
+                    for col in numerical_cols:
+                        X_test[col] = pd.to_numeric(X_test[col], errors='coerce')
+                        X_test[col] = X_test[col].fillna(X_test[col].median())
+                    
+                    categorical_cols = ['Gender']
+                    for col in categorical_cols:
+                        mode_value = X_test[col].mode()[0] if not X_test[col].mode().empty else 'Unknown'
+                        X_test[col] = X_test[col].fillna(mode_value)
+                    
+                    # Encode
+                    X_test['Gender'] = le_gender.transform(X_test['Gender'])
+                    y_test_encoded = le_target.transform(y_test)
+                    
+                    # Get model and predictions
+                    model = models[selected_model]
+                    if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
+                        X_test_scaled = scaler.transform(X_test)
+                        y_pred = model.predict(X_test_scaled)
+                        y_pred_proba = model.predict_proba(X_test_scaled)
+                    else:
+                        y_pred = model.predict(X_test)
+                        y_pred_proba = model.predict_proba(X_test)
+                    
+                    # Feature c: Display evaluation metrics
+                    st.subheader("📊 Evaluation Metrics on Test Data")
+                    
+                    # Calculate metrics
+                    accuracy = accuracy_score(y_test_encoded, y_pred)
+                    auc = roc_auc_score(y_test_encoded, y_pred_proba, multi_class='ovr', average='weighted')
+                    precision = precision_score(y_test_encoded, y_pred, average='weighted', zero_division=0)
+                    recall = recall_score(y_test_encoded, y_pred, average='weighted', zero_division=0)
+                    f1 = f1_score(y_test_encoded, y_pred, average='weighted', zero_division=0)
+                    mcc = matthews_corrcoef(y_test_encoded, y_pred)
+                    
+                    # Display metrics
+                    col1, col2, col3 = st.columns(3)
+                    col4, col5, col6 = st.columns(3)
+                    
+                    with col1:
+                        st.metric("Accuracy", f"{accuracy:.4f}")
+                    with col2:
+                        st.metric("AUC Score", f"{auc:.4f}")
+                    with col3:
+                        st.metric("Precision", f"{precision:.4f}")
+                    with col4:
+                        st.metric("Recall", f"{recall:.4f}")
+                    with col5:
+                        st.metric("F1 Score", f"{f1:.4f}")
+                    with col6:
+                        st.metric("MCC Score", f"{mcc:.4f}")
+                    
+                    # Feature d: Confusion Matrix and Classification Report
+                    st.subheader("📋 Classification Report & Confusion Matrix")
+                    
+                    # Confusion Matrix
+                    st.subheader("Confusion Matrix")
+                    cm = confusion_matrix(y_test_encoded, y_pred)
+                    
+                    fig_cm, ax_cm = plt.subplots(figsize=(8, 6))
+                    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=ax_cm,
+                               xticklabels=le_target.classes_,
+                               yticklabels=le_target.classes_)
+                    ax_cm.set_xlabel('Predicted')
+                    ax_cm.set_ylabel('Actual')
+                    ax_cm.set_title(f'Confusion Matrix - {selected_model} (Test Data)')
+                    plt.tight_layout()
+                    st.pyplot(fig_cm)
+                    
+                    # Classification Report
+                    st.subheader("Classification Report")
+                    report = classification_report(
+                        y_test_encoded, y_pred,
+                        target_names=le_target.classes_,
+                        output_dict=True,
+                        zero_division=0
+                    )
+                    
+                    # Convert to DataFrame for better display
+                    report_df = pd.DataFrame(report).transpose()
+                    st.dataframe(report_df, use_container_width=True)
+                    
+                    # Also show as text
+                    st.text(classification_report(
+                        y_test_encoded, y_pred,
+                        target_names=le_target.classes_,
+                        zero_division=0
+                    ))
+                    
+        except Exception as e:
+            st.error(f"❌ Error processing file: {str(e)}")
+            st.info("Please ensure the CSV file is properly formatted and contains all required columns.")
 
 # Footer
 st.markdown("---")
