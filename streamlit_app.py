@@ -253,6 +253,24 @@ if page == "Model Evaluation":
 elif page == "Upload Test Data & Evaluate":
     st.header("📤 Upload Test Data & Evaluate Models")
     
+    # Download test.csv file option
+    st.subheader("📥 Download Test Dataset")
+    if os.path.exists('test.csv'):
+        with open('test.csv', 'rb') as f:
+            csv_data = f.read()
+        st.download_button(
+            label="⬇️ Download test.csv",
+            data=csv_data,
+            file_name="test.csv",
+            mime="text/csv",
+            help="Download the test dataset CSV file (600 rows, 16 columns) to use for model evaluation"
+        )
+        st.info("💡 Download the test.csv file to use for testing. It contains 600 rows with all 16 columns matching the training dataset structure.")
+    else:
+        st.warning("⚠️ test.csv file not found. Please ensure test.csv exists in the project directory.")
+    
+    st.markdown("---")
+    
     # Feature a: Dataset upload option (CSV) - for test data only
     st.subheader("Upload Test Dataset (CSV)")
     st.info("💡 Upload a CSV file with test data. The file should contain the same features as the training dataset.")
