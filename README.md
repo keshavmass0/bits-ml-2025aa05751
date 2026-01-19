@@ -190,6 +190,9 @@ source venv/bin/activate
 streamlit run streamlit_app.py
 ```
 
+**Download Test Data:** The Streamlit app includes a download button on the "Upload Test Data & Evaluate" page to download the test.csv file (600 rows, 16 columns) for testing model evaluation on new data.
+Users can download the test dataset and then upload it (or their own CSV file) to evaluate model performance.
+
 ## Requirements
 
 - Python 3.8 or higher
