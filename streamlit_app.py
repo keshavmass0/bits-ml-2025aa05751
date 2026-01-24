@@ -87,6 +87,15 @@ scaler, le_gender, le_workout, le_target = load_preprocessors()
 models = load_models()
 default_df = load_default_data()
 
+# Verify model compatibility
+if scaler.n_features_in_ != len(feature_columns):
+    st.error(f"⚠️ **Model Compatibility Issue Detected!**\n\n"
+             f"The loaded models were trained with **{scaler.n_features_in_} features**, "
+             f"but the current code expects **{len(feature_columns)} features**.\n\n"
+             f"**Solution:** Please retrain the models by running `python train_models.py` "
+             f"and ensure all model files (including `label_encoder_workout.pkl`) are pushed to git and redeployed.")
+    st.stop()
+
 # Sidebar
 st.sidebar.header("📊 Navigation")
 page = st.sidebar.selectbox(
@@ -211,13 +220,25 @@ if page == "Model Evaluation":
                     # Ensure columns are in the correct order (same as training) before scaling/prediction
                     X_default = X_default[feature_columns]
                     
+                    # Verify feature count matches
+                    if X_default.shape[1] != len(feature_columns):
+                        st.error(f"❌ Feature count mismatch! Expected {len(feature_columns)} features, got {X_default.shape[1]}")
+                        st.stop()
+                    
                     # Get predictions
                     model = models[selected_model]
                     if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
-                        X_default_scaled = scaler.transform(X_default.values)
+                        # Convert to numpy array and ensure correct shape
+                        X_default_array = X_default.values
+                        if X_default_array.shape[1] != scaler.n_features_in_:
+                            st.error(f"❌ Scaler expects {scaler.n_features_in_} features, but got {X_default_array.shape[1]}. Please retrain models with the updated feature set.")
+                            st.stop()
+                        X_default_scaled = scaler.transform(X_default_array)
                         y_pred = model.predict(X_default_scaled)
                     else:
-                        y_pred = model.predict(X_default)
+                        # For tree-based models, ensure column order matches training
+                        X_default_array = X_default.values
+                        y_pred = model.predict(X_default_array)
                     
                     # Confusion Matrix
                     st.subheader("Confusion Matrix")
@@ -341,15 +362,27 @@ elif page == "Upload Test Data & Evaluate":
                     # Ensure columns are in the correct order (same as training) before scaling/prediction
                     X_test = X_test[feature_columns]
                     
+                    # Verify feature count matches
+                    if X_test.shape[1] != len(feature_columns):
+                        st.error(f"❌ Feature count mismatch! Expected {len(feature_columns)} features, got {X_test.shape[1]}")
+                        st.stop()
+                    
                     # Get model and predictions
                     model = models[selected_model]
                     if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
-                        X_test_scaled = scaler.transform(X_test.values)
+                        # Convert to numpy array and ensure correct shape
+                        X_test_array = X_test.values
+                        if X_test_array.shape[1] != scaler.n_features_in_:
+                            st.error(f"❌ Scaler expects {scaler.n_features_in_} features, but got {X_test_array.shape[1]}. Please retrain models with the updated feature set.")
+                            st.stop()
+                        X_test_scaled = scaler.transform(X_test_array)
                         y_pred = model.predict(X_test_scaled)
                         y_pred_proba = model.predict_proba(X_test_scaled)
                     else:
-                        y_pred = model.predict(X_test)
-                        y_pred_proba = model.predict_proba(X_test)
+                        # For tree-based models, ensure column order matches training
+                        X_test_array = X_test.values
+                        y_pred = model.predict(X_test_array)
+                        y_pred_proba = model.predict_proba(X_test_array)
                     
                     # Feature c: Display evaluation metrics
                     st.subheader("📊 Evaluation Metrics on Test Data")
