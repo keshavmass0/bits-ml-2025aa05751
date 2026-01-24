@@ -6,7 +6,8 @@ https://2025aa05751.streamlit.app/
 
 # 3. Screenshot
 <img width="1512" height="982" alt="image" src="https://github.com/user-attachments/assets/cb6f182c-26c4-45fe-a6e0-45852e32f085" />
-<img width="1512" height="982" alt="image" src="https://github.com/user-attachments/assets/363d1169-04ad-4447-8559-585e8ba8c628" />
+<img width="1512" height="982" alt="image" src="https://github.com/user-attachments/assets/a4f11057-4227-462f-bc1e-3f75e6d7863f" />
+
 
 
 #  Readme vvv
