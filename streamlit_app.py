@@ -44,8 +44,9 @@ def load_preprocessors():
     try:
         scaler = joblib.load('model/scaler.pkl')
         le_gender = joblib.load('model/label_encoder_gender.pkl')
+        le_workout = joblib.load('model/label_encoder_workout.pkl')
         le_target = joblib.load('model/label_encoder_target.pkl')
-        return scaler, le_gender, le_target
+        return scaler, le_gender, le_workout, le_target
     except:
         st.error("Error loading preprocessors. Please train models first.")
         st.stop()
@@ -82,7 +83,7 @@ def load_default_data():
         return None
 
 # Load components
-scaler, le_gender, le_target = load_preprocessors()
+scaler, le_gender, le_workout, le_target = load_preprocessors()
 models = load_models()
 default_df = load_default_data()
 
@@ -97,7 +98,7 @@ page = st.sidebar.selectbox(
 feature_columns = ['Age', 'Gender', 'Height (cm)', 'Weight (kg)', 
                    'Steps_Taken', 'Calories_Burned', 'Hours_Slept', 
                    'Water_Intake (Liters)', 'Active_Minutes', 
-                   'Heart_Rate (bpm)', 'Stress_Level (1-10)']
+                   'Heart_Rate (bpm)', 'Workout_Type', 'Stress_Level (1-10)']
 
 if page == "Model Evaluation":
     st.header("📈 Model Evaluation Metrics")
@@ -197,13 +198,14 @@ if page == "Model Evaluation":
                         X_default[col] = pd.to_numeric(X_default[col], errors='coerce')
                         X_default[col] = X_default[col].fillna(X_default[col].median())
                     
-                    categorical_cols = ['Gender']
+                    categorical_cols = ['Gender', 'Workout_Type']
                     for col in categorical_cols:
                         mode_value = X_default[col].mode()[0] if not X_default[col].mode().empty else 'Unknown'
                         X_default[col] = X_default[col].fillna(mode_value)
                     
                     # Encode
                     X_default['Gender'] = le_gender.transform(X_default['Gender'])
+                    X_default['Workout_Type'] = le_workout.transform(X_default['Workout_Type'])
                     y_default_encoded = le_target.transform(y_default)
                     
                     # Get predictions
@@ -278,7 +280,7 @@ elif page == "Upload Test Data & Evaluate":
     uploaded_file = st.file_uploader(
         "Choose a CSV file",
         type=['csv'],
-        help="Upload test data CSV file. Should contain features: Age, Gender, Height (cm), Weight (kg), Steps_Taken, Calories_Burned, Hours_Slept, Water_Intake (Liters), Active_Minutes, Heart_Rate (bpm), Stress_Level (1-10), and Mood (target variable)"
+        help="Upload test data CSV file. Should contain features: Age, Gender, Height (cm), Weight (kg), Steps_Taken, Calories_Burned, Hours_Slept, Water_Intake (Liters), Active_Minutes, Heart_Rate (bpm), Workout_Type, Stress_Level (1-10), and Mood (target variable)"
     )
     
     if uploaded_file is not None:
@@ -323,13 +325,14 @@ elif page == "Upload Test Data & Evaluate":
                         X_test[col] = pd.to_numeric(X_test[col], errors='coerce')
                         X_test[col] = X_test[col].fillna(X_test[col].median())
                     
-                    categorical_cols = ['Gender']
+                    categorical_cols = ['Gender', 'Workout_Type']
                     for col in categorical_cols:
                         mode_value = X_test[col].mode()[0] if not X_test[col].mode().empty else 'Unknown'
                         X_test[col] = X_test[col].fillna(mode_value)
                     
                     # Encode
                     X_test['Gender'] = le_gender.transform(X_test['Gender'])
+                    X_test['Workout_Type'] = le_workout.transform(X_test['Workout_Type'])
                     y_test_encoded = le_target.transform(y_test)
                     
                     # Get model and predictions

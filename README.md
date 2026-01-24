@@ -20,7 +20,7 @@ We implement and compare **6 different machine learning classification models** 
 
 **Dataset Characteristics:**
 - **Total Instances:** 36,500
-- **Number of Features:** 11 features (excluding ID, Name, Date, and target variable)
+- **Number of Features:** 12 features (excluding ID, Name, Date, and target variable)
 - **Target Variable:** Mood (Multi-class classification)
 - **Number of Classes:** 4 classes
   - Happy
@@ -39,12 +39,13 @@ We implement and compare **6 different machine learning classification models** 
 8. Water_Intake (Liters)
 9. Active_Minutes
 10. Heart_Rate (bpm)
-11. Stress_Level (1-10 scale)
+11. Workout_Type (categorical: e.g., Yoga, Cardio, etc.)
+12. Stress_Level (1-10 scale)
 
 **Data Preprocessing:**
 - Missing values in numerical features were filled with median values
-- Missing values in categorical features were filled with mode values
-- Gender was label-encoded
+- Missing values in categorical features (Gender, Workout_Type) were filled with mode values
+- Gender and Workout_Type were label-encoded
 - Target variable (Mood) was label-encoded
 - Features were standardized for models requiring scaling (Logistic Regression, KNN, Naive Bayes)
 - Train-test split: 80% training (29,200 instances), 20% testing (7,300 instances)

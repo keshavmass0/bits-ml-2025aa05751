@@ -39,7 +39,7 @@ df.columns = df.columns.str.replace('\ufeff', '')
 feature_columns = ['Age', 'Gender', 'Height (cm)', 'Weight (kg)', 
                    'Steps_Taken', 'Calories_Burned', 'Hours_Slept', 
                    'Water_Intake (Liters)', 'Active_Minutes', 
-                   'Heart_Rate (bpm)', 'Stress_Level (1-10)']
+                   'Heart_Rate (bpm)', 'Workout_Type', 'Stress_Level (1-10)']
 
 # Target variable
 target_column = 'Mood'
@@ -59,7 +59,7 @@ for col in numerical_cols:
     X[col] = X[col].fillna(X[col].median())
 
 # Fill categorical columns with mode
-categorical_cols = ['Gender']
+categorical_cols = ['Gender', 'Workout_Type']
 for col in categorical_cols:
     mode_value = X[col].mode()[0] if not X[col].mode().empty else 'Unknown'
     X[col] = X[col].fillna(mode_value)
@@ -68,6 +68,9 @@ for col in categorical_cols:
 print("Encoding categorical variables...")
 le_gender = LabelEncoder()
 X['Gender'] = le_gender.fit_transform(X['Gender'])
+
+le_workout = LabelEncoder()
+X['Workout_Type'] = le_workout.fit_transform(X['Workout_Type'])
 
 # Encode target variable
 le_target = LabelEncoder()
@@ -88,6 +91,7 @@ X_test_scaled = scaler.transform(X_test)
 # Save preprocessor components
 joblib.dump(scaler, 'model/scaler.pkl')
 joblib.dump(le_gender, 'model/label_encoder_gender.pkl')
+joblib.dump(le_workout, 'model/label_encoder_workout.pkl')
 joblib.dump(le_target, 'model/label_encoder_target.pkl')
 
 print(f"\nTraining set size: {X_train.shape[0]}")
