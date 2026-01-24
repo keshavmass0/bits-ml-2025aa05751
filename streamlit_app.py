@@ -82,6 +82,12 @@ def load_default_data():
     except:
         return None
 
+# Feature columns (defined early for validation)
+feature_columns = ['Age', 'Gender', 'Height (cm)', 'Weight (kg)', 
+                   'Steps_Taken', 'Calories_Burned', 'Hours_Slept', 
+                   'Water_Intake (Liters)', 'Active_Minutes', 
+                   'Heart_Rate (bpm)', 'Workout_Type', 'Stress_Level (1-10)']
+
 # Load components
 scaler, le_gender, le_workout, le_target = load_preprocessors()
 models = load_models()
@@ -102,12 +108,6 @@ page = st.sidebar.selectbox(
     "Choose a page",
     ["Model Evaluation", "Upload Test Data & Evaluate"]
 )
-
-# Feature columns
-feature_columns = ['Age', 'Gender', 'Height (cm)', 'Weight (kg)', 
-                   'Steps_Taken', 'Calories_Burned', 'Hours_Slept', 
-                   'Water_Intake (Liters)', 'Active_Minutes', 
-                   'Heart_Rate (bpm)', 'Workout_Type', 'Stress_Level (1-10)']
 
 if page == "Model Evaluation":
     st.header("📈 Model Evaluation Metrics")
