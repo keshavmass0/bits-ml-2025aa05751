@@ -99,8 +99,29 @@ if scaler.n_features_in_ != len(feature_columns):
              f"The loaded models were trained with **{scaler.n_features_in_} features**, "
              f"but the current code expects **{len(feature_columns)} features**.\n\n"
              f"**Solution:** Please retrain the models by running `python train_models.py` "
-             f"and ensure all model files (including `label_encoder_workout.pkl`) are pushed to git and redeployed.")
+             f"and ensure all model files (including `label_encoder_workout.pkl`) are pushed to git and redeployed.\n\n"
+             f"**For Streamlit Cloud:** Clear the app cache and redeploy to ensure new models are loaded.")
     st.stop()
+
+# Additional validation: Test one model with dummy data to catch feature mismatch early
+try:
+    import numpy as np
+    test_data = np.zeros((1, len(feature_columns)))
+    test_scaled = scaler.transform(test_data)
+    test_model = list(models.values())[0]
+    _ = test_model.predict(test_scaled[:1])
+except ValueError as e:
+    if "feature" in str(e).lower():
+        st.error(f"⚠️ **Model Feature Mismatch Detected!**\n\n"
+                 f"The models on this deployment appear to be incompatible with the current code.\n\n"
+                 f"**Error:** {str(e)}\n\n"
+                 f"**Solution:**\n"
+                 f"1. Ensure all model files are committed and pushed to the repository\n"
+                 f"2. On Streamlit Cloud: Go to Settings → Clear cache → Redeploy\n"
+                 f"3. Or manually trigger a redeploy to load the latest models")
+        st.stop()
+except Exception:
+    pass  # Other errors are fine, we just want to catch feature mismatches
 
 # Sidebar
 st.sidebar.header("📊 Navigation")
