@@ -208,10 +208,13 @@ if page == "Model Evaluation":
                     X_default['Workout_Type'] = le_workout.transform(X_default['Workout_Type'])
                     y_default_encoded = le_target.transform(y_default)
                     
+                    # Ensure columns are in the correct order (same as training) before scaling/prediction
+                    X_default = X_default[feature_columns]
+                    
                     # Get predictions
                     model = models[selected_model]
                     if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
-                        X_default_scaled = scaler.transform(X_default)
+                        X_default_scaled = scaler.transform(X_default.values)
                         y_pred = model.predict(X_default_scaled)
                     else:
                         y_pred = model.predict(X_default)
@@ -335,10 +338,13 @@ elif page == "Upload Test Data & Evaluate":
                     X_test['Workout_Type'] = le_workout.transform(X_test['Workout_Type'])
                     y_test_encoded = le_target.transform(y_test)
                     
+                    # Ensure columns are in the correct order (same as training) before scaling/prediction
+                    X_test = X_test[feature_columns]
+                    
                     # Get model and predictions
                     model = models[selected_model]
                     if selected_model in ['Logistic Regression', 'K-Nearest Neighbor', 'Naive Bayes']:
-                        X_test_scaled = scaler.transform(X_test)
+                        X_test_scaled = scaler.transform(X_test.values)
                         y_pred = model.predict(X_test_scaled)
                         y_pred_proba = model.predict_proba(X_test_scaled)
                     else:
